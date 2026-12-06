@@ -9,6 +9,42 @@ A Flutter 3.50 app that reads device, hardware, battery, storage, and system inf
 
 No device data goes through `MethodChannel`/`EventChannel`. A MethodChannel exists **only** as the baseline in the experimental benchmark, and it is labelled that way in code and UI.
 
+## Screenshots
+
+Captured on an Android 13 emulator (Pixel 6) and the iOS 26.1 simulator (iPhone 17 Pro).
+
+**Android (JNIgen)**
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/android-overview.png" width="220" alt="Android overview"></td>
+    <td align="center"><img src="docs/screenshots/android-inspector.png" width="220" alt="Android interop inspector"></td>
+    <td align="center"><img src="docs/screenshots/android-benchmark.png" width="220" alt="Android benchmark"></td>
+    <td align="center"><img src="docs/screenshots/android-hardware-dark.png" width="220" alt="Android hardware, dark mode"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Overview: every card shows its native call time</sub></td>
+    <td align="center"><sub>Inspector: <code>Build.getSerial()</code> surfaces a typed <code>SecurityException</code> with its Java stack trace</sub></td>
+    <td align="center"><sub>Benchmark: JNIgen vs. the MethodChannel baseline</sub></td>
+    <td align="center"><sub>Hardware in dark mode; unavailable values are labelled, never invented</sub></td>
+  </tr>
+</table>
+
+**iOS (FFIgen)**
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ios-overview.png" width="220" alt="iOS overview"></td>
+    <td align="center"><img src="docs/screenshots/ios-battery.png" width="220" alt="iOS battery"></td>
+    <td align="center"><img src="docs/screenshots/ios-inspector.png" width="220" alt="iOS interop inspector"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Overview through the Swift <code>@_cdecl</code> bridge</sub></td>
+    <td align="center"><sub>Battery: fields iOS has no public API for are marked "Not exposed"</sub></td>
+    <td align="center"><sub>Inspector: a UIKit call from a background isolate is refused with <code>NDX_ERROR_NOT_MAIN_THREAD</code> instead of crashing</sub></td>
+  </tr>
+</table>
+
 ---
 
 ## Contents

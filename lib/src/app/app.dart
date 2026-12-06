@@ -57,7 +57,7 @@ class AppShell extends ConsumerWidget {
         final width = constraints.maxWidth;
         final appBar = AppBar(
           title: Text(width < 600 ? section.navLabel : section.label),
-          actions: const [PlatformBadge(), SizedBox(width: 4), ThemeModeButton(), SizedBox(width: 8)],
+          actions: [PlatformBadge(compact: width < 600), const SizedBox(width: 4), const ThemeModeButton(), const SizedBox(width: 8)],
         );
 
         if (width < 600) {
@@ -115,14 +115,17 @@ class AppShell extends ConsumerWidget {
 
 /// Shows which platform and interop technology answer the native calls.
 class PlatformBadge extends ConsumerWidget {
-  const PlatformBadge({super.key});
+  const PlatformBadge({super.key, this.compact = false});
+
+  /// Phone width: show only the technology so the page title fits.
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.watch(deviceInfoRepositoryProvider);
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
-      message: repo.technology.description,
+      message: '${repo.platform.label} · ${repo.technology.label}: ${repo.technology.description}',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(20)),
@@ -132,7 +135,7 @@ class PlatformBadge extends ConsumerWidget {
             Icon(Icons.bolt, size: 16, color: scheme.onSecondaryContainer),
             const SizedBox(width: 4),
             Text(
-              '${repo.platform.label} · ${repo.technology.label}',
+              compact ? repo.technology.label : '${repo.platform.label} · ${repo.technology.label}',
               style: monoStyle(context, size: 12, color: scheme.onSecondaryContainer),
             ),
           ],

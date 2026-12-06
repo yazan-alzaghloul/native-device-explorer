@@ -206,7 +206,7 @@ class AndroidDeviceInfoRepository implements DeviceInfoRepository {
         cpuDescription: _blankToNull(r.cpuDescription),
         socManufacturer: _blankToNull(_unknownToNull(r.socManufacturer)),
         socModel: _blankToNull(_unknownToNull(r.socModel)),
-        cpuMaxFrequencyMHz: r.cpuMaxFrequencyKHz == null ? null : r.cpuMaxFrequencyKHz! / 1000,
+        cpuMaxFrequencyMHz: _plausibleFrequencyMHz(r.cpuMaxFrequencyKHz),
         processorCount: r.availableProcessors,
         activeProcessorCount: null,
         performanceCores: null,
@@ -297,6 +297,12 @@ class AndroidDeviceInfoRepository implements DeviceInfoRepository {
     if (plugged & 8 != 0) return ChargingSource.dock;
     return ChargingSource.unknown;
   }
+
+  /// cpuinfo_max_freq is in kHz. Emulators expose placeholder values (the
+  /// arm64 AVD reports 2 kHz) and some kernels report 0; no real device CPU
+  /// peaks below 100 MHz, so anything lower is treated as not exposed.
+  static double? _plausibleFrequencyMHz(int? kHz) =>
+      (kHz == null || kHz < 100000) ? null : kHz / 1000;
 
   static String? _blankToNull(String? s) => (s == null || s.trim().isEmpty) ? null : s;
   static String? _unknownToNull(String? s) =>

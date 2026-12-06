@@ -32,14 +32,15 @@ void main() {
   testWidgets('overview shows device data and the platform badge (Android)', (tester) async {
     await pumpApp(tester, AndroidDeviceInfoRepository(api: FakeAndroidNativeApi()));
     expect(find.text('Google Pixel 8'), findsOneWidget);
-    expect(find.text('Android · JNIgen'), findsOneWidget);
+    expect(find.descendant(of: find.byType(PlatformBadge), matching: find.text('JNIgen')), findsOneWidget,
+        reason: 'compact badge at phone width');
     expect(find.text('Physical device'), findsOneWidget);
     expect(find.text('82%'), findsOneWidget);
   });
 
   testWidgets('iOS battery page marks values the platform does not expose', (tester) async {
     await pumpApp(tester, IOSDeviceInfoRepository(api: FakeIosNativeApi()));
-    expect(find.text('iOS · FFIgen'), findsOneWidget);
+    expect(find.descendant(of: find.byType(PlatformBadge), matching: find.text('FFIgen')), findsOneWidget);
     await openSection(tester, 'Battery');
     expect(find.text('Not exposed by iOS public APIs'), findsWidgets);
     expect(find.text('—'), findsOneWidget, reason: 'unknown simulator level');

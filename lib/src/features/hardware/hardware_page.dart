@@ -31,8 +31,7 @@ class HardwarePage extends ConsumerWidget {
               children: [
                 InfoRow('Architecture', hw.cpuArchitecture, mono: true),
                 InfoRow('Supported ABIs', hw.supportedAbis.join(', '), mono: true),
-                InfoRow('CPU', hw.cpuDescription,
-                    note: 'Not exposed (e.g. no machdep.cpu on iOS devices)'),
+                InfoRow('CPU', hw.cpuDescription, note: 'Not exposed'),
                 InfoRow('SoC manufacturer', hw.socManufacturer, note: 'Requires Android 12+'),
                 InfoRow('SoC model', hw.socModel, note: 'Not exposed'),
                 InfoRow(
