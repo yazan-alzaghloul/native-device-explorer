@@ -317,7 +317,7 @@ Loading states: section reads complete within one frame, so they have no spinner
 ## Testing
 
 ```bash
-fvm flutter test                                   # 62 host tests: models, repositories, conversion, errors, timing, widgets
+fvm flutter test                                   # 63 host tests: models, repositories, conversion, errors, timing, widgets
 ```
 
 ```bash
