@@ -177,7 +177,7 @@ sequenceDiagram
   A->>G: s.levelPercent, s.health, s.technology … (typed getters)
   A->>A: release() refs → Dart record
   R->>R: stop Stopwatch · map constants → BatteryInfo
-  R-->>W: NativeCallResult<BatteryInfo>
+  R-->>W: NativeCallResult#lt;BatteryInfo#gt;
 ```
 
 ### iOS: `batteryInfo()`
@@ -192,14 +192,14 @@ sequenceDiagram
   participant OS as UIDevice / ProcessInfo
   W->>R: ref.watch(batteryInfoProvider)
   R->>A: battery()
-  A->>A: arena<NdxBatteryInfo>() (Dart-owned memory)
+  A->>A: arena#lt;NdxBatteryInfo#gt;() (Dart-owned memory)
   A->>G: ndx_get_battery_info(ptr)
   G->>S: direct C call (symbol from ndx_ios_bridge.framework)
   S->>S: Thread.isMainThread? else NDX_ERROR_NOT_MAIN_THREAD
-  S->>OS: isBatteryMonitoringEnabled = true; batteryLevel; batteryState
+  S->>OS: isBatteryMonitoringEnabled = true, read batteryLevel, batteryState
   S-->>A: NDX_OK + filled struct
   A->>A: copy to Dart record · arena freed
-  R-->>W: NativeCallResult<BatteryInfo>
+  R-->>W: NativeCallResult#lt;BatteryInfo#gt;
 ```
 
 On a non-OK status, `FfiIosNativeApi` calls `ndx_copy_last_error()` and throws `IosBridgeException`, which the repository turns into a `NativeError` with a stable code (`null_argument`, `not_main_thread`, `internal`).
