@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native Device Explorer Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical reference a learner follows from an empty folder to a running app
+   IDEA an engineering field manual: one route drawing, then numbered build steps along it
+   PICTURE the two call routes (Android/JNIgen, iOS/FFIgen) crossing the Dart-native boundary
+   COLOUR white ground, ink #14161a, deep teal #0b5d63 for the direct path, rule grey; night #0d1416
+   TYPE Libre Caslon Text for titles, Inter for text, JetBrains Mono for code
+   LAYOUT title across the top, the route drawing full width under it, then one reading column with wide code */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e7ecec);--mute:light-dark(#55606a,#9fb0b3);--teal:light-dark(#0b5d63,#5fc4c9);--tealbg:light-dark(#e6f1f1,#12292c);--rule:light-dark(#d9dde0,#26363a);--code:light-dark(#f4f6f7,#0a1012);--warn:light-dark(#8a4b00,#f0b45c);--warnbg:light-dark(#fbf3e8,#2a2112)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700;line-height:1.1;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(26px,3.2vw,34px);margin:0 0 .5em}
+h3{font-size:21px;margin:1.6em 0 .5em}
+p,li{max-width:72ch}
+a{color:var(--teal)}
+code{font:0.88em/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+:not(pre)>code{background:var(--code);padding:.1em .35em;border-radius:4px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:68ch;margin:.8em 0 0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.meta span{border:1px solid var(--rule);border-radius:999px;padding:3px 12px;font-size:14px;white-space:nowrap}
+.hero{border-bottom:1px solid var(--rule)}
+figure{margin:28px 0 0}
+figcaption{color:var(--mute);font-size:14.5px;margin-top:10px;max-width:80ch}
+.scroll{overflow-x:auto}
+.diagram{min-width:780px;width:100%;height:auto;display:block;color:var(--ink)}
+.diagram text{font:13px Inter,sans-serif;fill:currentColor}
+.diagram .t{font-weight:600}
+.diagram .s{fill:var(--mute);font-size:12px}
+.diagram .box{fill:var(--bg);stroke:currentColor;stroke-width:1.2}
+.diagram .hot{fill:var(--tealbg);stroke:var(--teal);stroke-width:1.6}
+.diagram .ln{stroke:currentColor;stroke-width:1.3;fill:none}
+.diagram .lt{stroke:var(--teal);stroke-width:2;fill:none}
+.diagram .dash{stroke:var(--mute);stroke-dasharray:5 5;stroke-width:1.2;fill:none}
+.toc{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);white-space:nowrap}
+.toc a{flex:none;text-decoration:none;color:var(--ink);font-size:14.5px;padding:8px 12px;border-radius:6px}
+.toc a:hover,.toc a:focus-visible{background:var(--tealbg);color:var(--teal)}
+@media(min-width:900px){.toc{position:sticky;top:0}}
+section{border-bottom:1px solid var(--rule)}
+.part{background:#0b5d63;color:#fff}
+.part h2{color:#fff;margin:0}
+.part p{color:#e2f1f1;margin:.4em 0 0}
+.step{color:var(--teal);font-family:Inter,sans-serif;font-size:15px;font-weight:600;display:block;margin-bottom:6px}
+.codebox{margin:16px 0 20px;border:1px solid var(--rule);border-radius:8px;background:var(--code);overflow:hidden}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 6px 4px 14px;border-bottom:1px solid var(--rule);font:13px "JetBrains Mono",monospace;color:var(--mute)}
+.ch span{overflow-wrap:anywhere}
+.cp{font:600 13px Inter,sans-serif;color:var(--teal);background:none;border:1px solid var(--rule);border-radius:6px;min-height:34px;padding:0 12px;cursor:pointer}
+.cp:hover,.cp:focus-visible{background:var(--tealbg)}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font:13.5px/1.55 "JetBrains Mono",ui-monospace,monospace;tab-size:2}
+pre code{font:inherit;background:none;padding:0;overflow-wrap:normal}
+pre .c{color:var(--mute)}
+.note,.warn{border-radius:8px;padding:14px 18px;margin:18px 0;max-width:80ch}
+.note{background:var(--tealbg)}
+.warn{background:var(--warnbg)}
+.note b:first-child{color:var(--teal)}
+.warn b:first-child{color:var(--warn)}
+.note p,.warn p{margin:.3em 0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:14px 0}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:1.5px solid var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 32px}
+.bars{margin:18px 0;max-width:860px}
+.bar{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) 6.5em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}
+.bar i{display:block;height:14px;background:var(--mute);border-radius:2px;min-width:2px}
+.bar.d i{background:var(--teal)}
+.bar b{font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tree{font:13.5px/1.6 "JetBrains Mono",monospace}
+ol.check{padding-left:1.3em}
+ol.check li{margin:.35em 0}
+footer{color:var(--mute);font-size:14.5px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,1fr) 5.5em}.bar i{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:no-preference){.flow{stroke-dasharray:6 6;animation:run 1.2s linear infinite}@keyframes run{to{stroke-dashoffset:-12}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+<h1>Build a Flutter app that calls Android and iOS directly</h1>
+<p class="lede">This guide rebuilds <b>Native Device Explorer</b> step by step, from an empty folder to a tested app. Dart calls Kotlin through <b>JNIgen</b> and Swift through <b>FFIgen</b>. Both are generated, synchronous, typed bindings, and no MethodChannel carries any device data.</p>
+<div class="meta"><span>Flutter 3.50.2</span><span>Dart 3.14.2</span><span>jnigen 1.1.1</span><span>ffigen 23.0.0</span><span>Riverpod 3.5</span><span>Source: github.com/yazan-alzaghloul/native-device-explorer</span></div>
+
+<figure>
+<div class="scroll">
+<svg class="diagram" viewBox="0 0 1000 400" role="img" aria-label="Both platforms are reached from one Dart repository: Android through JNIgen bindings, JNI and a Kotlin facade; iOS through FFIgen bindings, a C header and Swift functions.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:var(--teal)"/></marker></defs>
+<text x="20" y="24" class="s">Dart (your code)</text>
+<text x="430" y="24" class="s">Native (platform code)</text>
+<line x1="410" y1="12" x2="410" y2="390" class="dash"/>
+<text x="402" y="24" class="s" text-anchor="end">language boundary</text>
+<rect x="20" y="56" width="170" height="52" rx="8" class="box"/>
+<text x="105" y="80" class="t" text-anchor="middle">Flutter UI</text><text x="105" y="98" class="s" text-anchor="middle">Riverpod providers</text>
+<line x1="105" y1="108" x2="105" y2="168" class="ln" marker-end="url(#ar)"/>
+<text x="113" y="143" class="s">sync call</text>
+<rect x="20" y="172" width="170" height="56" rx="8" class="box"/>
+<text x="105" y="196" class="t" text-anchor="middle">DeviceInfoRepository</text><text x="105" y="214" class="s" text-anchor="middle">picks the platform</text>
+<text x="230" y="62" class="t" style="fill:var(--teal)">Android</text>
+<text x="230" y="282" class="t" style="fill:var(--teal)">iOS</text>
+<path d="M190 190 C215 190 205 100 228 100" class="ln" marker-end="url(#ar)"/>
+<path d="M190 210 C215 210 205 320 228 320" class="ln" marker-end="url(#ar)"/>
+<rect x="230" y="74" width="160" height="52" rx="8" class="box"/><text x="310" y="97" class="t" text-anchor="middle">JNIgen bindings</text><text x="310" y="114" class="s" text-anchor="middle">generated .dart</text>
+<rect x="440" y="74" width="120" height="52" rx="8" class="hot"/><text x="500" y="97" class="t" text-anchor="middle">JNI</text><text x="500" y="114" class="s" text-anchor="middle">the JVM's C API</text>
+<rect x="600" y="74" width="160" height="52" rx="8" class="box"/><text x="680" y="97" class="t" text-anchor="middle">Kotlin facade</text><text x="680" y="114" class="s" text-anchor="middle">DeviceInfoBridge</text>
+<rect x="800" y="74" width="180" height="52" rx="8" class="box"/><text x="890" y="97" class="t" text-anchor="middle">Android APIs</text><text x="890" y="114" class="s" text-anchor="middle">Build, BatteryManager…</text>
+<line x1="390" y1="100" x2="436" y2="100" class="lt flow" marker-end="url(#at)"/>
+<line x1="560" y1="100" x2="596" y2="100" class="ln" marker-end="url(#ar)"/>
+<line x1="760" y1="100" x2="796" y2="100" class="ln" marker-end="url(#ar)"/>
+<text x="310" y="152" class="s" text-anchor="middle">returns typed objects</text>
+<text x="680" y="152" class="s" text-anchor="middle">errors arrive as JThrowable</text>
+<rect x="230" y="294" width="160" height="52" rx="8" class="box"/><text x="310" y="317" class="t" text-anchor="middle">FFIgen bindings</text><text x="310" y="334" class="s" text-anchor="middle">@Native externals</text>
+<rect x="440" y="294" width="120" height="52" rx="8" class="hot"/><text x="500" y="317" class="t" text-anchor="middle">C ABI</text><text x="500" y="334" class="s" text-anchor="middle">ndx_bridge.h</text>
+<rect x="600" y="294" width="160" height="52" rx="8" class="box"/><text x="680" y="317" class="t" text-anchor="middle">Swift @_cdecl</text><text x="680" y="334" class="s" text-anchor="middle">compiled by a build hook</text>
+<rect x="800" y="294" width="180" height="52" rx="8" class="box"/><text x="890" y="317" class="t" text-anchor="middle">UIKit / Foundation</text><text x="890" y="334" class="s" text-anchor="middle">UIDevice, ProcessInfo…</text>
+<line x1="390" y1="320" x2="436" y2="320" class="lt flow" marker-end="url(#at)"/>
+<line x1="560" y1="320" x2="596" y2="320" class="ln" marker-end="url(#ar)"/>
+<line x1="760" y1="320" x2="796" y2="320" class="ln" marker-end="url(#ar)"/>
+<text x="310" y="372" class="s" text-anchor="middle">Dart owns the struct memory</text>
+<text x="680" y="372" class="s" text-anchor="middle">status code + last-error message</text>
+<text x="500" y="210" class="t" text-anchor="middle" style="fill:var(--teal)">~0.2 µs per call</text>
+<text x="500" y="228" class="s" text-anchor="middle">vs ~60 µs for a MethodChannel</text>
+</svg>
+</div>
+<figcaption>The whole app in one picture. The UI asks one Dart repository for data; the repository calls generated bindings that cross the language boundary (teal) synchronously. Timings: a trivial call on the Android emulator, profile mode, from this project's benchmark.</figcaption>
+</figure>
+</div>
+</header>
+
+<nav class="toc" aria-label="Sections"><div class="scroll">
+<a href="#concepts">Concepts</a><a href="#setup">Setup</a><a href="#project">Project</a><a href="#domain">Domain</a><a href="#android">Android</a><a href="#ios">iOS</a><a href="#wiring">Wiring</a><a href="#threads">Threads</a><a href="#testing">Testing</a><a href="#benchmark">Benchmark</a><a href="#ship">Run and ship</a><a href="#trouble">Troubleshooting</a>
+</div></nav>
+
+<main>
+
+<section class="band" id="concepts"><div class="wrap">
+<h2>A MethodChannel sends messages; generated bindings make a function call</h2>
+<p>A <code>MethodChannel</code> serializes your arguments, posts a message to the platform thread, runs a handler you wrote by hand, serializes the reply and completes a <code>Future</code>. Every call is asynchronous and every value is untyped until you cast it.</p>
+<p>Direct interop removes the message. A code generator reads your native code and writes Dart functions and classes that call it through the platform's C-level interface: <b>JNI</b> on Android (the C API every JVM exposes) and the <b>C ABI</b> on iOS (plain C functions and structs, which Swift can export). The call runs on the current thread and returns a value immediately.</p>
+
+<figure>
+<div class="scroll">
+<svg class="diagram" viewBox="0 0 1000 210" role="img" aria-label="A MethodChannel call takes six hops through encoding and the platform thread; a generated binding is one direct call and return.">
+<defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text x="0" y="22" class="t">MethodChannel</text><text x="120" y="22" class="s">async, untyped, ~60 µs round trip</text>
+<g>
+<rect x="0" y="36" width="140" height="44" rx="8" class="box"/><text x="70" y="63" text-anchor="middle">Dart call</text>
+<rect x="170" y="36" width="140" height="44" rx="8" class="box"/><text x="240" y="63" text-anchor="middle">encode args</text>
+<rect x="340" y="36" width="140" height="44" rx="8" class="box"/><text x="410" y="63" text-anchor="middle">platform thread</text>
+<rect x="510" y="36" width="140" height="44" rx="8" class="box"/><text x="580" y="63" text-anchor="middle">your handler</text>
+<rect x="680" y="36" width="140" height="44" rx="8" class="box"/><text x="750" y="63" text-anchor="middle">encode reply</text>
+<rect x="850" y="36" width="150" height="44" rx="8" class="box"/><text x="925" y="63" text-anchor="middle">Future completes</text>
+<line x1="140" y1="58" x2="166" y2="58" class="ln" marker-end="url(#a2)"/><line x1="310" y1="58" x2="336" y2="58" class="ln" marker-end="url(#a2)"/><line x1="480" y1="58" x2="506" y2="58" class="ln" marker-end="url(#a2)"/><line x1="650" y1="58" x2="676" y2="58" class="ln" marker-end="url(#a2)"/><line x1="820" y1="58" x2="846" y2="58" class="ln" marker-end="url(#a2)"/>
+</g>
+<text x="0" y="132" class="t" style="fill:var(--teal)">JNIgen / FFIgen</text><text x="130" y="132" class="s">sync, typed, ~0.2 µs on Android, tens of ns on iOS</text>
+<rect x="0" y="146" width="140" height="44" rx="8" class="hot"/><text x="70" y="173" text-anchor="middle">Dart call</text>
+<rect x="850" y="146" width="150" height="44" rx="8" class="hot"/><text x="925" y="173" text-anchor="middle">native function</text>
+<line x1="140" y1="160" x2="846" y2="160" class="lt" marker-end="url(#at)"/>
+<line x1="850" y1="178" x2="144" y2="178" class="lt" marker-end="url(#at)"/>
+<text x="495" y="153" class="s" text-anchor="middle">call on the same thread</text>
+<text x="495" y="200" class="s" text-anchor="middle">return value</text>
+</svg>
+</div>
+<figcaption>What each approach does per call. The bottom route has no encoding step and no thread hop.</figcaption>
+</figure>
+
+<table class="stack">
+<thead><tr><th></th><th>MethodChannel</th><th>JNIgen (Android)</th><th>FFIgen (iOS)</th></tr></thead>
+<tbody>
+<tr><td>You write by hand</td><td>Dart call + native handler + string method names</td><td>A Kotlin class with static methods</td><td>A C header + Swift functions</td></tr>
+<tr><td>Generated for you</td><td>Nothing</td><td>Dart classes mirroring your Kotlin and Java classes</td><td>Dart functions and structs mirroring the header</td></tr>
+<tr><td>Call style</td><td>Async (<code>Future</code>)</td><td>Sync</td><td>Sync</td></tr>
+<tr><td>Types</td><td>Dynamic, cast at runtime</td><td><code>JString</code>, typed getters, nullability from Kotlin</td><td><code>Struct</code>, <code>int</code>, <code>double</code>, <code>Array&lt;Char&gt;</code></td></tr>
+<tr><td>Errors</td><td><code>PlatformException</code></td><td>Java exceptions rethrown as <code>JThrowable</code></td><td>Whatever you design (here: status codes)</td></tr>
+<tr><td>Memory</td><td>Copied by the codec</td><td>JNI references you release</td><td>Pointers you allocate and free</td></tr>
+</tbody>
+</table>
+
+<div class="note"><b>Why a Kotlin facade and a C header, not raw platform APIs?</b><p>Both generators can bind platform classes directly (this app binds <code>android.os.Build</code> that way too). A small facade you own keeps the generated surface tiny, groups many reads into one crossing, and gives you one place to handle API levels and missing values. On iOS it is required: FFIgen reads C headers, and UIKit is Objective-C/Swift, so a C layer sits in between.</p></div>
+</div></section>
+
+<section class="band" id="setup"><div class="wrap">
+<span class="step">Step 1</span>
+<h2>Install a toolchain that matches the bindings</h2>
+<p>Generated code is tied to generator versions, so pin everything. These are the versions this project was verified with.</p>
+<table class="stack">
+<thead><tr><th>Tool</th><th>Version</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td>Flutter / Dart</td><td>3.50.2 / 3.14.2</td><td>The app; pinned with <code>fvm</code></td></tr>
+<tr><td>Xcode</td><td>27.2, iOS target 15.0</td><td><code>swiftc</code>, the iOS SDK, and libclang for FFIgen</td></tr>
+<tr><td>Android</td><td>AGP 9.3.1, Kotlin 2.4.20, compileSdk 36</td><td>Compiling the Kotlin facade</td></tr>
+<tr><td>JDK</td><td>21 (Android Studio's bundled JBR works)</td><td>Gradle and JNIgen's class summarizer</td></tr>
+</tbody>
+</table>
+<div class="codebox"><div class="ch"><span>terminal</span><button class="cp" type="button">Copy</button></div><pre><code>dart pub global activate fvm
+fvm install 3.50.2
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+fvm flutter doctor        # Android toolchain and Xcode should both be green</code></pre></div>
+<div class="warn"><b>Flutter 3.50 changed the Material import.</b><p><code>package:flutter/material.dart</code> has been deprecated since 3.47. Add <code>material_ui</code> and import <code>package:material_ui/material_ui.dart</code> everywhere.</p></div>
+</div></section>
+
+<section class="band" id="project"><div class="wrap">
+<span class="step">Step 2</span>
+<h2>Create the project and add both generators</h2>
+<div class="codebox"><div class="ch"><span>terminal</span><button class="cp" type="button">Copy</button></div><pre><code>fvm flutter create --org dev.ndx --platforms android,ios native_device_explorer
+cd native_device_explorer
+fvm use 3.50.2            # pins the SDK: writes .fvm/fvm_config.json
+fvm flutter pub add material_ui jni jni_flutter ffi flutter_riverpod hooks code_assets collection
+fvm flutter pub add dev:jnigen dev:ffigen 'dev:integration_test:{"sdk":"flutter"}'</code></pre></div>
+<p>Each package has one job:</p>
+<table class="stack">
+<thead><tr><th>Package</th><th>Role</th></tr></thead>
+<tbody>
+<tr><td><code>jnigen</code> (dev)</td><td>Reads compiled Kotlin/Java classes and writes Dart bindings</td></tr>
+<tr><td><code>jni</code>, <code>jni_flutter</code></td><td>Runtime for those bindings: JNI references, <code>JString</code>, and the Android application context</td></tr>
+<tr><td><code>ffigen</code> (dev)</td><td>Reads a C header with libclang and writes Dart <code>@Native</code> declarations</td></tr>
+<tr><td><code>ffi</code></td><td>Memory helpers: <code>using</code>, <code>Arena</code>, <code>Utf8</code></td></tr>
+<tr><td><code>hooks</code>, <code>code_assets</code></td><td>A build hook that compiles the Swift code and bundles it with the app</td></tr>
+<tr><td><code>flutter_riverpod</code></td><td>State management between the repository and the UI</td></tr>
+</tbody>
+</table>
+<p>The finished layout separates hand-written code, the native sources, and generated output:</p>
+<div class="codebox"><div class="ch"><span>project layout</span><button class="cp" type="button">Copy</button></div><pre class="tree"><code>lib/src/domain/            models + DeviceInfoRepository interface (pure Dart)
+lib/src/native/android/    JNIgen side: native API wrapper + repository
+lib/src/native/android/generated/android_bindings.g.dart   (generated)
+lib/src/native/ios/        FFIgen side: native API wrapper + repository
+lib/src/native/ios/generated/ios_bindings.g.dart           (generated)
+lib/src/app/               providers, theme, navigation shell
+lib/src/features/          one folder per screen
+android/app/src/main/kotlin/.../bridge/   Kotlin facade
+native/ios/include/ndx_bridge.h           the C contract
+native/ios/Sources/DeviceInfoBridge.swift Swift implementation
+hook/build.dart            compiles the Swift into a dylib
+tool/jnigen.dart, tool/ffigen.dart        generator configs</code></pre></div>
+</div></section>
+
+<section class="band" id="domain"><div class="wrap">
+<span class="step">Step 3</span>
+<h2>Define the domain first, so the UI never sees JNI or FFI types</h2>
+<p>Write plain Dart models (<code>DeviceInfo</code>, <code>BatteryInfo</code>, <code>StorageInfo</code> and so on) and one interface. Values a platform cannot provide are nullable rather than guessed. Every read returns a <code>NativeCallResult</code>, which holds either the value or a <code>NativeError</code>, plus the API name and the measured time.</p>
+<div class="codebox"><div class="ch"><span>lib/src/domain/device_info_repository.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>abstract interface class DeviceInfoRepository {
+  NativePlatform get platform;
+  InteropTechnology get technology;
+
+  // All synchronous: JNIgen and FFIgen calls return immediately.
+  NativeCallResult&lt;DeviceInfo&gt; deviceInfo();
+  NativeCallResult&lt;HardwareInfo&gt; hardwareInfo();
+  NativeCallResult&lt;BatteryInfo&gt; batteryInfo();
+  NativeCallResult&lt;StorageInfo&gt; storageInfo();
+  NativeCallResult&lt;SystemInfo&gt; systemInfo();
+
+  List&lt;NativeOperation&gt; get operations;   // for the Interop Inspector
+  BenchmarkProbes get benchmarkProbes;      // for the Benchmark screen
+}</code></pre></div>
+<p>Each platform gets two classes below this interface. A thin <b>native API</b> class is the only code that touches generated bindings; it returns Dart records. A <b>repository</b> converts those records into models. Because the native API is an interface, tests can replace it with a fake and check every conversion without a device.</p>
+</div></section>
+
+<section class="band part" id="android"><div class="wrap"><h2>Android with JNIgen</h2><p>Steps 4 to 8: Kotlin facade, compile, generate, call, ship.</p></div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 4</span>
+<h2>Write a Kotlin facade with static methods and plain value classes</h2>
+<p>Put it in its own package so the generator and R8 rules can target it. Use <code>@JvmStatic</code> so each method becomes a static Java method that Dart can call without creating an object. Return small immutable classes: JNIgen turns every <code>val</code> into a typed getter, and Kotlin's <code>String?</code> becomes a nullable type in Dart.</p>
+<div class="codebox"><div class="ch"><span>android/app/src/main/kotlin/dev/ndx/native_device_explorer/bridge/Snapshots.kt (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>package dev.ndx.native_device_explorer.bridge
+
+class BatterySnapshot(
+    val levelPercent: Int,
+    val status: Int,            // raw BatteryManager.BATTERY_STATUS_* constant
+    val health: Int,
+    val plugged: Int,
+    val technology: String?,    // null when the platform does not report it
+    val temperatureDeciCelsius: Int?,
+    val voltageMillivolts: Int?,
+    val isCharging: Boolean,
+    val cycleCount: Int?,       // Android 14+ only
+)</code></pre></div>
+<div class="codebox"><div class="ch"><span>.../bridge/DeviceInfoBridge.kt (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>object DeviceInfoBridge {
+
+    @JvmStatic
+    fun battery(context: Context): BatterySnapshot {
+        val manager = context.getSystemService(BatteryManager::class.java)
+        // A sticky broadcast: returns the last value at once, registers nothing.
+        val sticky: Intent? = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        // ... read capacity, status, health, temperature into a BatterySnapshot
+    }
+
+    // Benchmark helpers: the smallest possible call, and a cheap real read.
+    @JvmStatic
+    fun ping(value: Int): Int = value + 1
+
+    @JvmStatic
+    fun batteryLevel(context: Context): Int =
+        context.getSystemService(BatteryManager::class.java)
+            .getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+}</code></pre></div>
+<div class="note"><b>Keep the facade synchronous.</b><p>Dart calls it on the Dart thread and waits for the result. Pick APIs that answer immediately and need no main looper or callback. Pass raw platform constants (such as battery status ints) back as numbers and map them to enums in Dart, where you can unit-test the mapping.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 5</span>
+<h2>Compile the Kotlin, then generate the Dart bindings</h2>
+<p>JNIgen reads <b>compiled class files</b> (and their Kotlin metadata for nullability), not <code>.kt</code> sources. Build once so the classes exist:</p>
+<div class="codebox"><div class="ch"><span>terminal</span><button class="cp" type="button">Copy</button></div><pre><code>fvm flutter build apk --debug    # Kotlin classes land in build/app/tmp/kotlin-classes/debug</code></pre></div>
+<p>The generator is configured with a Dart script:</p>
+<div class="codebox"><div class="ch"><span>tool/jnigen.dart</span><button class="cp" type="button">Copy</button></div><pre><code>import 'dart:io';
+import 'package:jnigen/jnigen.dart';
+
+Future&lt;void&gt; main() async {
+  final root = Platform.script.resolve('../');
+  final kotlinClasses = root.resolve('build/app/tmp/kotlin-classes/debug/');
+  if (!Directory.fromUri(kotlinClasses).existsSync()) {
+    stderr.writeln('Run `flutter build apk --debug` first.');
+    exit(1);
+  }
+
+  final generator = JniGenerator(
+    input: Input(
+      classes: [
+        'dev.ndx.native_device_explorer.bridge', // our facade package
+        'android.os.Build',                      // a framework class, bound directly
+      ],
+      classPath: [kotlinClasses],
+      // Adds android.jar and the Gradle compile classpath.
+      androidSdk: AndroidSdk(addGradleDeps: true, androidExample: root),
+    ),
+    output: Output(
+      dart: DartOutput(
+        path: root.resolve('lib/src/native/android/generated/android_bindings.g.dart'),
+        structure: OutputStructure.singleFile,
+      ),
+    ),
+  );
+  await generator.generate();
+}</code></pre></div>
+<div class="codebox"><div class="ch"><span>terminal</span><button class="cp" type="button">Copy</button></div><pre><code>export PATH="$PWD/.fvm/flutter_sdk/bin:$PATH"   # JNIgen runs `flutter` itself; the pinned SDK must come first
+dart run tool/jnigen.dart</code></pre></div>
+<p>The first run builds JNIgen's class summarizer and runs a Gradle stub to collect the classpath, so it takes a while. Commit the generated file. Regenerate only when the Kotlin signatures change.</p>
+<h3>How Kotlin names appear in Dart</h3>
+<table class="stack">
+<thead><tr><th>Kotlin / Java</th><th>Generated Dart</th></tr></thead>
+<tbody>
+<tr><td><code>object DeviceInfoBridge</code> with <code>@JvmStatic fun battery(...)</code></td><td><code>DeviceInfoBridge.battery(context)</code></td></tr>
+<tr><td><code>val technology: String?</code></td><td><code>s.technology</code> of type <code>JString?</code></td></tr>
+<tr><td><code>val cycleCount: Int?</code></td><td><code>s.cycleCount</code> of type <code>JInteger?</code> (boxed)</td></tr>
+<tr><td>Java static getter <code>Build.getSerial()</code></td><td>Property <code>Build.serial</code></td></tr>
+<tr><td>Nested class <code>Build.VERSION</code></td><td><code>Build$VERSION.SDK_INT</code></td></tr>
+</tbody>
+</table>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 6</span>
+<h2>Call the bindings and release every JNI reference</h2>
+<p>Each Java object handed to Dart holds a JNI global reference. A finalizer would free it eventually, but a benchmark that makes 10,000 calls would pile them up, so release eagerly: <code>toDartString(releaseOriginal: true)</code> converts and frees in one step, and <code>s.release()</code> in a <code>finally</code> frees the snapshot.</p>
+<div class="codebox"><div class="ch"><span>lib/src/native/android/android_native_api.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>import 'package:jni/jni.dart';
+import 'package:jni_flutter/jni_flutter.dart';
+import 'generated/android_bindings.g.dart';
+
+typedef AndroidBatteryRaw = ({
+  int levelPercent, int status, int health, int plugged, String? technology,
+  int? temperatureDeciCelsius, int? voltageMillivolts, bool isCharging, int? cycleCount,
+});
+
+class JniAndroidNativeApi implements AndroidNativeApi {
+  // jni_flutter exposes the Android application context.
+  JniAndroidNativeApi() : _context = androidApplicationContext.as(Context.type);
+  final Context _context;
+
+  @override
+  AndroidBatteryRaw battery() {
+    final s = DeviceInfoBridge.battery(_context);   // one synchronous JNI call
+    try {
+      return (
+        levelPercent: s.levelPercent,
+        status: s.status,
+        health: s.health,
+        plugged: s.plugged,
+        technology: s.technology?.toDartString(releaseOriginal: true),
+        temperatureDeciCelsius: s.temperatureDeciCelsius?.toDartInt(releaseOriginal: true),
+        voltageMillivolts: s.voltageMillivolts?.toDartInt(releaseOriginal: true),
+        isCharging: s.isCharging,
+        cycleCount: s.cycleCount?.toDartInt(releaseOriginal: true),
+      );
+    } finally {
+      s.release();
+    }
+  }
+
+  @override
+  int ping(int value) =&gt; DeviceInfoBridge.ping(value);
+
+  // A framework call with no Kotlin in between.
+  @override
+  String? buildSerialDirect() =&gt; Build.serial?.toDartString(releaseOriginal: true);
+}</code></pre></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 7</span>
+<h2>Turn Java exceptions into typed Dart errors</h2>
+<p>When Kotlin or Java throws, JNIgen rethrows it in Dart as a <code>JThrowable</code> carrying the message and the Java stack trace. Classify it once, in the repository:</p>
+<div class="codebox"><div class="ch"><span>lib/src/native/android/android_device_info_repository.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>NativeError classifyAndroidError(Object error, StackTrace stack) {
+  if (error is JThrowable) {
+    return NativeError(
+      code: 'java_exception',
+      message: error.message,
+      details: error.javaStackTrace,
+    );
+  }
+  return classifyGenericError(error, stack);
+}</code></pre></div>
+<p>Try it with <code>Build.serial</code>: ordinary apps lack the privileged permission it needs on Android 10+, so it throws <code>SecurityException</code>. The app's Interop Inspector runs that call on purpose and shows the exception and its Java stack trace.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 8</span>
+<h2>Keep the bound classes in release builds</h2>
+<p>JNI finds classes and methods by name at runtime. R8, which shrinks release builds, cannot see those lookups and would rename or delete your facade. Debug builds work and release builds crash, so add a keep rule:</p>
+<div class="codebox"><div class="ch"><span>android/app/proguard-rules.pro</span><button class="cp" type="button">Copy</button></div><pre><code># JNI looks classes and members up by name at runtime, which R8 cannot see.
+# Keep the whole bridge package (snapshot getters included) in release builds.
+-keep class dev.ndx.native_device_explorer.bridge.** { *; }</code></pre></div>
+<div class="codebox"><div class="ch"><span>android/app/build.gradle.kts (inside buildTypes.release)</span><button class="cp" type="button">Copy</button></div><pre><code>proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")</code></pre></div>
+<p>Check with <code>fvm flutter build apk --release</code> and run the result on a device or emulator.</p>
+</div></section>
+
+<section class="band part" id="ios"><div class="wrap"><h2>iOS with FFIgen</h2><p>Steps 9 to 13: C contract, Swift implementation, build hook, generate, call.</p></div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 9</span>
+<h2>Write the C header as the contract between Dart and Swift</h2>
+<p>FFIgen parses C, so the interface is a plain C header. Both sides read the same file: FFIgen generates Dart from it, and Swift imports it so the structs are literally the same types. Three rules keep memory simple:</p>
+<ol class="check">
+<li><b>The caller owns memory.</b> Dart allocates the struct, Swift fills it. Nothing is allocated across the boundary, so nothing needs freeing on the other side.</li>
+<li><b>Strings are fixed-size char arrays</b>, NUL-terminated UTF-8, truncated on a character boundary.</li>
+<li><b>Every function returns a status code.</b> On failure, <code>ndx_copy_last_error()</code> copies a message into a buffer the caller provides. Numbers the platform does not expose are set to <code>-1</code>.</li>
+</ol>
+<div class="codebox"><div class="ch"><span>native/ios/include/ndx_bridge.h (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>#include &lt;stdbool.h&gt;
+#include &lt;stdint.h&gt;
+
+enum {
+  NDX_OK = 0,
+  NDX_ERROR_NULL_ARGUMENT = 1,
+  NDX_ERROR_NOT_MAIN_THREAD = 2,   // UIKit is main-thread only
+  NDX_ERROR_INTERNAL = 3,
+};
+
+typedef struct NdxBatteryInfo {
+  float level;                 // 0.0–1.0, or -1 when unknown (always on the simulator)
+  int32_t state;               // NDX_BATTERY_STATE_*
+  bool isLowPowerModeEnabled;
+} NdxBatteryInfo;
+
+typedef struct NdxDeviceInfo {
+  char model[64];              // fixed-size, NUL-terminated UTF-8
+  char systemVersion[32];
+  // ...
+} NdxDeviceInfo;
+
+int32_t ndx_get_battery_info(NdxBatteryInfo *out);
+int32_t ndx_get_device_info(NdxDeviceInfo *out);
+int32_t ndx_copy_last_error(char *buffer, int32_t capacity);
+int32_t ndx_ping(int32_t value);</code></pre></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 10</span>
+<h2>Implement the header in Swift with <code>@_cdecl</code></h2>
+<p><code>@_cdecl("name")</code> exports a Swift function under an unmangled C symbol, so it matches the header's declaration exactly. The struct pointer arrives as <code>UnsafeMutablePointer&lt;NdxBatteryInfo&gt;?</code>; you write into <code>out.pointee</code>.</p>
+<div class="codebox"><div class="ch"><span>native/ios/Sources/DeviceInfoBridge.swift (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>import Foundation
+import UIKit
+
+@_cdecl("ndx_get_battery_info")
+public func ndxGetBatteryInfo(_ out: UnsafeMutablePointer&lt;NdxBatteryInfo&gt;?) -&gt; Int32 {
+    guard let out else { return fail(Int32(NDX_ERROR_NULL_ARGUMENT), "out is NULL") }
+    // Refuse politely instead of crashing when called off the main thread.
+    guard Thread.isMainThread else { return notMainThread("UIDevice battery") }
+
+    return MainActor.assumeIsolated {
+        let device = UIDevice.current
+        device.isBatteryMonitoringEnabled = true   // values read as unknown until enabled
+        out.pointee.level = device.batteryLevel
+        out.pointee.state = Int32(device.batteryState.rawValue)
+        out.pointee.isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
+        return Int32(NDX_OK)
+    }
+}
+
+@_cdecl("ndx_ping")
+public func ndxPing(_ value: Int32) -&gt; Int32 { value &amp;+ 1 }
+
+// The last error is stored per thread, so concurrent callers never mix messages.
+private let lastErrorKey = "dev.ndx.lastError"
+
+private func fail(_ status: Int32, _ message: String) -&gt; Int32 {
+    Thread.current.threadDictionary[lastErrorKey] = message
+    return status
+}</code></pre></div>
+<p>Swift imports a C <code>char model[64]</code> as a tuple of 64 values. The bridge has a small <code>write(_:to:)</code> helper that copies UTF-8 bytes into it, cut on a character boundary, with a trailing zero.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 11</span>
+<h2>Compile the Swift with a build hook</h2>
+<p>Flutter runs <code>hook/build.dart</code> automatically on every build. It compiles the Swift into a dynamic library and registers it as a <b>code asset</b>; Flutter wraps it in a framework, then embeds and signs it. <code>package:native_toolchain_c</code> compiles C and Objective-C but not Swift, so the hook calls <code>swiftc</code> through <code>xcrun</code>.</p>
+<div class="codebox"><div class="ch"><span>hook/build.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>import 'dart:io';
+import 'package:code_assets/code_assets.dart';
+import 'package:hooks/hooks.dart';
+
+/// Must match the assetId in tool/ffigen.dart.
+const iosBridgeAssetName = 'src/native/ios/generated/ios_bindings.g.dart';
+
+void main(List&lt;String&gt; args) async {
+  await build(args, (input, output) async {
+    if (!input.config.buildCodeAssets) return;
+    final code = input.config.code;
+    if (code.targetOS != OS.iOS) return;          // Android needs nothing here
+
+    final root = input.packageRoot;
+    final header = root.resolve('native/ios/include/ndx_bridge.h');
+    final sources = /* every .swift file in native/ios/Sources/ */;
+    final isSimulator = code.iOS.targetSdk == IOSSdk.iPhoneSimulator;
+    final target = /* e.g. arm64-apple-ios15.0-simulator, from the arch and deployment version */;
+    final dylib = input.outputDirectory.resolve('libndx_ios_bridge.dylib');
+
+    final result = await Process.run('xcrun', [
+      '--sdk', isSimulator ? 'iphonesimulator' : 'iphoneos',
+      'swiftc', '-emit-library', '-parse-as-library',
+      '-module-name', 'NdxIosBridge', '-O', '-target', target,
+      '-import-objc-header', header.toFilePath(),   // Swift sees the C structs
+      '-Xlinker', '-install_name', '-Xlinker', '@rpath/libndx_ios_bridge.dylib',
+      '-o', dylib.toFilePath(),
+      ...sources.map((s) =&gt; s.toFilePath()),
+    ]);
+    if (result.exitCode != 0) throw Exception('swiftc failed:\n${result.stderr}');
+
+    output.assets.code.add(CodeAsset(
+      package: input.packageName,
+      name: iosBridgeAssetName,
+      linkMode: DynamicLoadingBundled(),
+      file: dylib,
+    ));
+    output.dependencies.addAll([header, ...sources]);   // rebuild when these change
+  });
+}</code></pre></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 12</span>
+<h2>Generate the Dart bindings from the header</h2>
+<div class="codebox"><div class="ch"><span>tool/ffigen.dart</span><button class="cp" type="button">Copy</button></div><pre><code>import 'dart:io';
+import 'package:ffigen/ffigen.dart';
+
+/// Must match package:&lt;name&gt;/&lt;iosBridgeAssetName&gt; in hook/build.dart.
+const assetId =
+    'package:native_device_explorer/src/native/ios/generated/ios_bindings.g.dart';
+
+Future&lt;void&gt; main() async {
+  final root = Platform.script.resolve('../');
+  final header = root.resolve('native/ios/include/ndx_bridge.h');
+
+  final generator = FfiGenerator(
+    input: Input(
+      entryPoints: [header],
+      include: (h) =&gt; h.path.endsWith('ndx_bridge.h'),  // not &lt;stdint.h&gt; etc.
+    ),
+    // Top-level declarations are excluded by default; opt in to ours.
+    visitors: [
+      Visitor(
+        func: (node) =&gt; node.isIncluded = node.originalName.startsWith('ndx_'),
+        struct: (node) =&gt; node.isIncluded = node.originalName.startsWith('Ndx'),
+        unnamedEnumConstant: (node) =&gt;
+            node.isIncluded = node.originalName.startsWith('NDX_'),
+      ),
+    ],
+    output: Output(
+      dart: DartOutput(path: root.resolve('lib/src/native/ios/generated/ios_bindings.g.dart')),
+      style: const NativeExternalBindings(assetId: assetId),
+    ),
+  );
+  await generator.generate();
+}</code></pre></div>
+<div class="codebox"><div class="ch"><span>terminal</span><button class="cp" type="button">Copy</button></div><pre><code>fvm dart run tool/ffigen.dart</code></pre></div>
+<p>The output contains <code>@Native</code> external functions tagged with the asset ID. At runtime Dart resolves them against the library the hook bundled, so there is no <code>DynamicLibrary.open()</code> and no symbol lookup by string in your code. Swift needs no generation step: the hook recompiles it whenever the header or a <code>.swift</code> file changes.</p>
+<div class="warn"><b>Empty output?</b><p>Without the <code>Visitor</code> opt-in, FFIgen 23 generates a file with no functions in it. And if the <code>assetId</code> here and the asset name in the hook differ, the app builds but every call fails to find its symbol.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 13</span>
+<h2>Call the bindings with Dart-owned memory</h2>
+<p><code>using((arena) {...})</code> from <code>package:ffi</code> allocates native memory that is freed when the block ends. Allocate the struct, pass its pointer, copy the fields into a Dart record, and you are done: no leaks, nothing for Swift to free.</p>
+<div class="codebox"><div class="ch"><span>lib/src/native/ios/ios_native_api.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>class FfiIosNativeApi implements IosNativeApi {
+  const FfiIosNativeApi();
+
+  @override
+  IosBatteryRaw battery() =&gt; using((arena) {
+        final p = arena&lt;NdxBatteryInfo&gt;();      // Dart-owned memory
+        _check(ndx_get_battery_info(p));         // one synchronous C call
+        final s = p.ref;
+        return (level: s.level, state: s.state, isLowPowerModeEnabled: s.isLowPowerModeEnabled);
+      });                                        // memory freed here
+
+  @override
+  int ping(int value) =&gt; ndx_ping(value);
+
+  // Non-OK status: fetch the message and throw a typed exception.
+  static void _check(int status) {
+    if (status == NDX_OK) return;
+    final message = using((arena) {
+      const capacity = 512;
+      final buffer = arena&lt;Char&gt;(capacity);
+      ndx_copy_last_error(buffer, capacity);
+      return buffer.cast&lt;Utf8&gt;().toDartString();
+    });
+    throw IosBridgeException(status, message);
+  }
+}
+
+extension on Array&lt;Char&gt; {
+  /// Decodes a NUL-terminated UTF-8 string stored in a fixed-size C array.
+  String get string {
+    final bytes = elements;
+    final end = bytes.indexOf(0);
+    return utf8.decode([for (final b in end &lt; 0 ? bytes : bytes.sublist(0, end)) b &amp; 0xff],
+        allowMalformed: true);
+  }
+}</code></pre></div>
+</div></section>
+
+<section class="band part" id="wiring"><div class="wrap"><h2>Wiring, threads, tests and shipping</h2><p>Steps 14 to 19: shared Dart code above both platforms.</p></div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 14</span>
+<h2>Time each call and convert raw values in the repository</h2>
+<p>One helper runs every native call: it times the crossing with a <code>Stopwatch</code>, converts the raw record into a model, and catches errors through a platform-specific classifier. The UI receives a <code>NativeCallResult</code> and never sees an exception.</p>
+<div class="codebox"><div class="ch"><span>lib/src/native/native_call.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>NativeCallResult&lt;T&gt; traceNativeCall&lt;R, T&gt;({
+  required String apiName,
+  required NativePlatform platform,
+  required InteropTechnology technology,
+  required R Function() invoke,          // the native crossing (timed)
+  required T Function(R raw) convert,    // raw record to domain model
+  required ErrorClassifier classifyError,
+  Map&lt;String, Object?&gt; parameters = const {},
+}) {
+  final call = _TracedCall&lt;R, T&gt;(apiName, platform, technology, parameters, convert, classifyError);
+  try {
+    return call.succeeded(invoke());
+  } catch (e, st) {
+    return call.failed(e, st);
+  }
+}</code></pre></div>
+<p>Conversion is where platform quirks get handled, and every rule here has a unit test:</p>
+<div class="codebox"><div class="ch"><span>repository conversions (excerpts)</span><button class="cp" type="button">Copy</button></div><pre><code>// iOS: UIDevice reports -1 when the level is unknown (always on the simulator).
+levelPercent: r.level &lt; 0 ? null : (r.level * 100).round().clamp(0, 100),
+
+// Android: emulators report placeholder CPU frequencies (0, or 2 kHz).
+static double? _plausibleFrequencyMHz(int? kHz) =&gt;
+    (kHz == null || kHz &lt; 100000) ? null : kHz / 1000;</code></pre></div>
+<p>A factory is the only place that branches on the platform:</p>
+<div class="codebox"><div class="ch"><span>lib/src/native/repository_factory.dart</span><button class="cp" type="button">Copy</button></div><pre><code>DeviceInfoRepository createPlatformRepository() {
+  if (Platform.isAndroid) return AndroidDeviceInfoRepository(api: JniAndroidNativeApi());
+  if (Platform.isIOS) return IOSDeviceInfoRepository(api: const FfiIosNativeApi());
+  return UnsupportedDeviceInfoRepository();
+}</code></pre></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<span class="step">Step 15</span>
+<h2>Expose synchronous providers to the UI</h2>
+<p>Because the calls are synchronous, the providers are plain <code>Provider</code>s, not <code>FutureProvider</code>s: no loading state, no <code>AsyncValue</code> to unwrap. Refreshing a screen is <code>ref.invalidate(batteryInfoProvider)</code>.</p>
+<div class="codebox"><div class="ch"><span>lib/src/app/providers.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>/// Overridden in tests with a fake repository.
+final deviceInfoRepositoryProvider = Provider&lt;DeviceInfoRepository&gt;(
+  (ref) =&gt; createPlatformRepository(),
+);
+
+final batteryInfoProvider = Provider.autoDispose&lt;NativeCallResult&lt;BatteryInfo&gt;&gt;(
+  (ref) =&gt; ref.watch(deviceInfoRepositoryProvider).batteryInfo(),
+);</code></pre></div>
+<p>Each screen in <code>lib/src/features</code> watches its provider and draws either the value or the error. Fields that are <code>null</code> are shown as "Not exposed", with the reason, instead of a made-up number. The Interop Inspector screen lists <code>repository.operations</code> and runs each one on demand.</p>
+</div></section>
+
+<section class="band" id="threads"><div class="wrap">
+<span class="step">Step 16</span>
+<h2>Know which thread you are on</h2>
+<p>A synchronous call runs on whatever thread called it. That is the speed advantage, and also the main thing to design for.</p>
+<div class="cols">
+<div><h3>Android</h3><p>JNI works from any thread once it is attached, and <code>package:jni</code> handles that. The facade's APIs need no main looper, so calls work from the root isolate and from a background isolate made with <code>Isolate.run</code>.</p></div>
+<div><h3>iOS</h3><p>Dart's root isolate runs on the iOS main thread, so UIKit calls from it work. From a background isolate, UIKit is off limits: the Swift bridge checks <code>Thread.isMainThread</code> and returns <code>NDX_ERROR_NOT_MAIN_THREAD</code>. Foundation APIs such as <code>FileManager</code> are thread-safe and work anywhere.</p></div>
+</div>
+<div class="codebox"><div class="ch"><span>lib/src/native/ios/ios_device_info_repository.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>// The Inspector runs this on purpose and expects it to fail with not_main_thread.
+invoke: () =&gt; Isolate.run(() =&gt; read(factory())),</code></pre></div>
+<div class="note"><b>Rule of thumb.</b><p>Keep synchronous calls short: they block the UI thread while they run. Move slow work (disk scans, IPC-heavy reads) to a background isolate on Android, or to a thread-safe API on iOS, and use an async wrapper only there.</p></div>
+</div></section>
+
+<section class="band" id="testing"><div class="wrap">
+<span class="step">Step 17</span>
+<h2>Test the conversions on your machine and the bindings on a device</h2>
+<p>Most logic sits above the native API interface, so a fake replaces the bindings in host tests:</p>
+<div class="codebox"><div class="ch"><span>test/native/android_repository_test.dart (excerpt)</span><button class="cp" type="button">Copy</button></div><pre><code>late FakeAndroidNativeApi api;
+late AndroidDeviceInfoRepository repo;
+
+setUp(() {
+  api = FakeAndroidNativeApi();   // returns canned records, counts calls
+  repo = AndroidDeviceInfoRepository(api: api, isolateApiFactory: FakeAndroidNativeApi.new);
+});
+
+test('identifies itself as Android / JNIgen', () {
+  expect(repo.technology, InteropTechnology.jnigen);
+  expect(repo.deviceInfo().apiName, contains('DeviceInfoBridge.device'));
+});</code></pre></div>
+<table class="stack">
+<thead><tr><th>Layer</th><th>Where</th><th>Runs on</th></tr></thead>
+<tbody>
+<tr><td>Models: JSON, nulls, unknown enums</td><td><code>test/domain/</code></td><td>Host</td></tr>
+<tr><td>Conversion, sentinels, error classification, timing</td><td><code>test/native/</code> with fakes</td><td>Host</td></tr>
+<tr><td>Benchmark statistics and runner</td><td><code>test/features/</code></td><td>Host</td></tr>
+<tr><td>Navigation, error and retry, layouts</td><td><code>test/widget/</code></td><td>Host</td></tr>
+<tr><td>Real JNIgen/FFIgen calls; every Inspector operation behaves as declared; 10,000 repeated calls</td><td><code>integration_test/native_interop_test.dart</code></td><td>Emulator, simulator or device</td></tr>
+</tbody>
+</table>
+<div class="codebox"><div class="ch"><span>terminal</span><button class="cp" type="button">Copy</button></div><pre><code>fvm dart analyze
+fvm flutter test                                                   # 63 host tests
+fvm flutter test test/widget/app_test.dart --plain-name "wide layout"   # a single test
+fvm flutter test integration_test/native_interop_test.dart -d &lt;device&gt;</code></pre></div>
+</div></section>
+
+<section class="band" id="benchmark"><div class="wrap">
+<span class="step">Step 18</span>
+<h2>Measure it: the crossing is hundreds of times cheaper, the API call may not be</h2>
+<p>The benchmark runs the same operation 100, 1,000 and 10,000 times through the generated binding and through a MethodChannel whose handler does the same work. That channel exists only as this baseline. Each sample times exactly one call after 50 warm-up calls; the cost of an empty Dart call is subtracted. For battery reads the native side also times itself, which separates interop overhead from the platform's own work.</p>
+<h3>Median per call, 10,000 calls, Android 13 emulator, profile mode</h3>
+<div class="bars" id="bars"></div>
+<table>
+<thead><tr><th>Operation</th><th>Mechanism</th><th class="n">Median</th><th class="n">Native work</th><th class="n">Boundary overhead</th></tr></thead>
+<tbody>
+<tr><td>ping</td><td><b>JNIgen</b></td><td class="n"><b>209 ns</b></td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>ping</td><td>MethodChannel</td><td class="n">60.5 µs</td><td class="n">—</td><td class="n">—</td></tr>
+<tr><td>batteryLevel</td><td><b>JNIgen</b></td><td class="n">224.5 µs</td><td class="n">222.2 µs</td><td class="n"><b>≈2.2 µs</b></td></tr>
+<tr><td>batteryLevel</td><td>MethodChannel</td><td class="n">296.6 µs</td><td class="n">—</td><td class="n">—</td></tr>
+</tbody>
+</table>
+<p>On the iOS 26.1 simulator (debug builds only), FFIgen <code>ping</code> averaged <b>39 ns</b> against 36.7 µs median for the channel. Dart's <code>Stopwatch</code> ticks at 24 MHz on iOS (about 41.7 ns), so a single FFI call is below the timer's resolution; trust the 10,000-call average.</p>
+<div class="note"><b>Read these numbers carefully.</b><p>Android's <code>BatteryManager</code> is itself a ~220 µs inter-process call, so the interop choice barely matters there: JNIgen added about 2 µs. Direct interop pays off for frequent, small calls. Emulator and simulator figures are indicative; measure on physical devices in profile or release mode.</p></div>
+<div class="codebox"><div class="ch"><span>terminal</span><button class="cp" type="button">Copy</button></div><pre><code>fvm flutter drive --profile --driver=test_driver/integration_test.dart \
+  --target=integration_test/benchmark_test.dart -d &lt;device&gt;</code></pre></div>
+</div></section>
+
+<section class="band" id="ship"><div class="wrap">
+<span class="step">Step 19</span>
+<h2>Run it, then build for release</h2>
+<div class="codebox"><div class="ch"><span>terminal</span><button class="cp" type="button">Copy</button></div><pre><code>fvm flutter pub get
+fvm flutter run                      # pick an Android emulator/device or an iOS simulator/device
+fvm flutter build apk --release      # R8 on: confirms the keep rules work
+fvm flutter build ios --release      # the build hook compiles Swift for iphoneos</code></pre></div>
+<p>Generated bindings are committed, so a fresh clone runs with no generation step. Regenerate only when you change a native interface:</p>
+<table class="stack">
+<thead><tr><th>You changed</th><th>Run</th></tr></thead>
+<tbody>
+<tr><td>Kotlin facade signatures</td><td><code>fvm flutter build apk --debug</code>, then <code>dart run tool/jnigen.dart</code></td></tr>
+<tr><td><code>ndx_bridge.h</code></td><td><code>fvm dart run tool/ffigen.dart</code>, then update Swift to match</td></tr>
+<tr><td>Swift implementation only</td><td>Nothing; the build hook recompiles it</td></tr>
+<tr><td>Kotlin implementation only</td><td>Nothing; Gradle recompiles it</td></tr>
+</tbody>
+</table>
+</div></section>
+
+<section class="band" id="trouble"><div class="wrap">
+<h2>Troubleshooting: problems met while building this app</h2>
+<table class="stack">
+<thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>JNIgen: "Kotlin classes not found"</td><td>JNIgen reads compiled classes</td><td>Run <code>fvm flutter build apk --debug</code> first</td></tr>
+<tr><td>JNIgen slow or fails resolving versions</td><td>An older global <code>flutter</code> is first on <code>PATH</code></td><td>Put <code>.fvm/flutter_sdk/bin</code> first</td></tr>
+<tr><td><code>Build.getSerial</code> is undefined in Dart</td><td>Java static getters become properties</td><td>Use <code>Build.serial</code></td></tr>
+<tr><td>Release APK crashes, debug works</td><td>R8 removed or renamed bound classes</td><td>Add the <code>-keep</code> rule for the bridge package</td></tr>
+<tr><td>FFIgen output has no functions</td><td>Top-level declarations are excluded by default</td><td>Add the <code>Visitor</code> opt-in for your prefixes</td></tr>
+<tr><td>iOS call fails to find its symbol</td><td><code>assetId</code> and the hook's asset name differ</td><td>Make them the same string</td></tr>
+<tr><td><code>not_main_thread</code> error on iOS</td><td>UIKit called from a background isolate</td><td>Call from the root isolate</td></tr>
+<tr><td>iOS battery shows "Unknown"</td><td>The simulator has no battery and reports <code>-1</code></td><td>Expected; test on a device</td></tr>
+<tr><td>Android CPU shows 0 MHz</td><td>The emulator reports a placeholder (2 kHz)</td><td>Treat values below 100 MHz as unknown</td></tr>
+<tr><td>Swift is not compiled by native_toolchain_c</td><td>It supports C, C++ and Objective-C only</td><td>Call <code>xcrun swiftc</code> from the build hook</td></tr>
+</tbody>
+</table>
+<h3>Checklist for your own app</h3>
+<ol class="check">
+<li>Design the native surface as a small facade (Kotlin object or C header) returning plain values.</li>
+<li>Return <code>null</code> or <code>-1</code> for anything the platform does not expose, and say so in the UI.</li>
+<li>Generate the bindings, commit them, and never edit them by hand.</li>
+<li>Wrap the bindings in an interface that returns Dart records, so you can fake it in tests.</li>
+<li>Release JNI references eagerly; allocate FFI memory in an arena.</li>
+<li>Design for threads: UIKit on the main thread, slow work off it.</li>
+<li>Add R8 keep rules before your first release build.</li>
+<li>Benchmark on real devices before claiming a speed-up.</li>
+</ol>
+</div></section>
+
+</main>
+
+<footer class="band"><div class="wrap">
+<p>Code excerpts come from the Native Device Explorer repository, trimmed where marked "excerpt". Benchmark figures are from emulator and simulator runs recorded in the project README. Full source: <a href="https://github.com/yazan-alzaghloul/native-device-explorer">github.com/yazan-alzaghloul/native-device-explorer</a>.</p>
+</div></footer>
+
+<script>
+{
+  const data = [
+    ['ping · JNIgen', 0.209, '209 ns', true],
+    ['ping · MethodChannel', 60.5, '60.5 µs', false],
+    ['batteryLevel · JNIgen', 224.5, '224.5 µs', true],
+    ['batteryLevel · MethodChannel', 296.6, '296.6 µs', false],
+  ];
+  const max = Math.max(...data.map(d => d[1]));
+  document.getElementById('bars').innerHTML = data.map(([l, v, t, d]) =>
+    `<div class="bar${d ? ' d' : ''}"><span>${l}</span><i style="width:${(v / max * 100).toFixed(2)}%"></i><b>${t}</b></div>`).join('');
+
+  for (const c of document.querySelectorAll('pre code')) {
+    c.innerHTML = c.innerHTML.split('\n').map(line => {
+      const m = line.match(/^(.*?)((?:^|\s)(?:\/\/|#(?!include)).*)$/);
+      return m && !/https?:$/.test(m[1]) ? m[1] + '<span class="c">' + m[2] + '</span>' : line;
+    }).join('\n');
+  }
+
+  for (const b of document.querySelectorAll('.cp')) {
+    b.addEventListener('click', async () => {
+      const code = b.closest('.codebox').querySelector('code').textContent;
+      try { await navigator.clipboard.writeText(code); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Select and copy'; }
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+  }
+}
+</script>
+</body>
+</html>

@@ -9,6 +9,8 @@ A Flutter 3.50 app that reads device, hardware, battery, storage, and system inf
 
 No device data goes through `MethodChannel`/`EventChannel`. A MethodChannel exists **only** as the baseline in the experimental benchmark, and it is labelled that way in code and UI.
 
+**New to JNIgen or FFIgen?** [docs/build-guide.html](docs/build-guide.html) is a step-by-step guide that rebuilds this app from an empty folder, with diagrams and copyable code. GitHub shows HTML files as source, so clone the repo and open the file in a browser.
+
 ## Screenshots
 
 Captured on an Android 13 emulator (Pixel 6) and the iOS 26.1 simulator (iPhone 17 Pro).
